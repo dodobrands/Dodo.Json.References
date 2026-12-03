@@ -83,6 +83,18 @@ private static readonly PooledReferenceDeserializer<MenuView> Deserializer = new
     maxRetained: 4);
 ```
 
+## Writing some types in full
+
+For consumers that cannot read a `$ref` at a given type, list it as inline: its instances are written
+in full at every occurrence. Objects inside them are still tracked and may become `$ref`.
+
+```csharp
+private static readonly PooledReferenceSerializer<MenuModel> Serializer = new(MenuJsonOptions, [typeof(IngredientModel)]);
+```
+
+Types match by exact runtime type, subclasses are not covered. An inline instance that contains itself
+hits STJ's `MaxDepth` instead of becoming a `$ref`.
+
 ## Sizing `maxRetained`
 
 Default: `ObjectPoolFactory.DefaultMaxRetained` = `clamp(2 × cores, 16, 64)`. `DefaultObjectPool`

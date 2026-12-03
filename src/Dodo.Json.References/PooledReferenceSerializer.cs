@@ -21,8 +21,24 @@ public sealed class PooledReferenceSerializer<T>
         JsonSerializerOptions baseOptions,
         Func<JsonSerializerOptions, JsonTypeInfo<T>> typeInfoFactory,
         int? maxRetained = null)
+        : this(baseOptions, typeInfoFactory, [], maxRetained)
     {
-        _pool = ObjectPoolFactory.Create(new ReferenceLeasePolicy<T>(baseOptions, typeInfoFactory), maxRetained);
+    }
+
+    /// <summary>Instances of <paramref name="inlineTypes"/> (exact runtime type) are written in full at every occurrence and never as <c>$ref</c>.</summary>
+    public PooledReferenceSerializer(JsonSerializerOptions baseOptions, IReadOnlyCollection<Type> inlineTypes, int? maxRetained = null)
+        : this(baseOptions, static o => (JsonTypeInfo<T>)o.GetTypeInfo(typeof(T)), inlineTypes, maxRetained)
+    {
+    }
+
+    /// <inheritdoc cref="PooledReferenceSerializer{T}(JsonSerializerOptions, IReadOnlyCollection{Type}, int?)"/>
+    public PooledReferenceSerializer(
+        JsonSerializerOptions baseOptions,
+        Func<JsonSerializerOptions, JsonTypeInfo<T>> typeInfoFactory,
+        IReadOnlyCollection<Type> inlineTypes,
+        int? maxRetained = null)
+    {
+        _pool = ObjectPoolFactory.Create(new ReferenceLeasePolicy<T>(baseOptions, typeInfoFactory, inlineTypes), maxRetained);
         _pool.Return(_pool.Get());
     }
 

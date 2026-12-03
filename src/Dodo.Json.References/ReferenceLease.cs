@@ -6,22 +6,29 @@ namespace Dodo.Json.References;
 
 internal sealed class ReferenceLease<T>
 {
-    public PoolingReferenceResolver Resolver { get; } = new();
+    public PoolingReferenceResolver Resolver { get; }
     public JsonTypeInfo<T> TypeInfo { get; }
 
-    public ReferenceLease(JsonSerializerOptions baseOptions, Func<JsonSerializerOptions, JsonTypeInfo<T>> typeInfoFactory)
-        => TypeInfo = typeInfoFactory(PooledReferenceHandler.CreateOptions(baseOptions, Resolver));
+    public ReferenceLease(
+        JsonSerializerOptions baseOptions,
+        Func<JsonSerializerOptions, JsonTypeInfo<T>> typeInfoFactory,
+        IReadOnlyCollection<Type> inlineTypes)
+    {
+        Resolver = new PoolingReferenceResolver(inlineTypes);
+        TypeInfo = typeInfoFactory(PooledReferenceHandler.CreateOptions(baseOptions, Resolver));
+    }
 }
 
 internal sealed class ReferenceLeasePolicy<T>(
     JsonSerializerOptions baseOptions,
-    Func<JsonSerializerOptions, JsonTypeInfo<T>> typeInfoFactory): IPooledObjectPolicy<ReferenceLease<T>>
+    Func<JsonSerializerOptions, JsonTypeInfo<T>> typeInfoFactory,
+    IReadOnlyCollection<Type> inlineTypes): IPooledObjectPolicy<ReferenceLease<T>>
 {
     // Snapshot: lazily created leases must not observe later mutations of the caller's options.
     private readonly JsonSerializerOptions _baseOptions = new(baseOptions);
 
     public ReferenceLease<T> Create()
-        => new(_baseOptions, typeInfoFactory);
+        => new(_baseOptions, typeInfoFactory, inlineTypes);
 
     public bool Return(ReferenceLease<T> lease)
     {
