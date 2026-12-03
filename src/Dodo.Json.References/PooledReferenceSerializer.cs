@@ -12,7 +12,7 @@ public sealed class PooledReferenceSerializer<T>
 
     /// <summary>The per-lease type info comes from the options' own resolver; use the factory overload to pin a context.</summary>
     public PooledReferenceSerializer(JsonSerializerOptions baseOptions, int? maxRetained = null)
-        : this(baseOptions, static o => (JsonTypeInfo<T>)o.GetTypeInfo(typeof(T)), maxRetained)
+        : this(baseOptions, DefaultTypeInfo, maxRetained)
     {
     }
 
@@ -27,7 +27,7 @@ public sealed class PooledReferenceSerializer<T>
 
     /// <summary>Instances of <paramref name="inlineTypes"/> (exact runtime type) are written in full at every occurrence and never as <c>$ref</c>.</summary>
     public PooledReferenceSerializer(JsonSerializerOptions baseOptions, IReadOnlyCollection<Type> inlineTypes, int? maxRetained = null)
-        : this(baseOptions, static o => (JsonTypeInfo<T>)o.GetTypeInfo(typeof(T)), inlineTypes, maxRetained)
+        : this(baseOptions, DefaultTypeInfo, inlineTypes, maxRetained)
     {
     }
 
@@ -70,4 +70,7 @@ public sealed class PooledReferenceSerializer<T>
             _pool.Return(lease);
         }
     }
+
+    private static JsonTypeInfo<T> DefaultTypeInfo(JsonSerializerOptions options)
+        => (JsonTypeInfo<T>)options.GetTypeInfo(typeof(T));
 }
