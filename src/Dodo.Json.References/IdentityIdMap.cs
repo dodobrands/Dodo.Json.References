@@ -9,7 +9,6 @@ internal sealed class IdentityIdMap
     private object?[] _keys;
     private uint[] _ids;
     private int _count;
-    private uint _lastId;
     private int _mask;
 
     public IdentityIdMap(int capacity = 1024)
@@ -27,7 +26,6 @@ internal sealed class IdentityIdMap
     // Clearing the keys releases the previous document's object roots; the grown arrays stay.
     public void Reset()
     {
-        _lastId = 0;
         if (_count == 0)
         {
             return;
@@ -58,8 +56,7 @@ internal sealed class IdentityIdMap
                     }
 
                     keys[i] = key;
-                    _count++;
-                    var id = ++_lastId;
+                    var id = (uint)++_count;
                     _ids[i] = id;
                     existed = false;
                     return id;
@@ -77,10 +74,6 @@ internal sealed class IdentityIdMap
             Grow();
         }
     }
-
-    // An id that no key maps to: the object it labels is never written as a $ref.
-    public uint ReserveId()
-        => ++_lastId;
 
     private void Grow()
     {

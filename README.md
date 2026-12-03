@@ -94,6 +94,7 @@ private static readonly PooledReferenceSerializer<MenuModel> Serializer = new(Me
 
 Types match by exact runtime type, subclasses are not covered. An inline instance that contains itself
 hits STJ's `MaxDepth` instead of becoming a `$ref`.
+Inline instances are written with an empty `$id` that only the transformer drops, so they need it.
 
 ## Sizing `maxRetained`
 

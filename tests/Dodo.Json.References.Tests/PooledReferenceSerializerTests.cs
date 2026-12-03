@@ -130,7 +130,7 @@ internal sealed class PooledReferenceSerializerTests
     [Test]
     public async Task InlineType_IsWrittenInFullWhileItsChildrenStayTracked()
     {
-        // Inline instances still consume ids, so a collision would point the $ref at the wrong object.
+        // Inline copies share the empty $id, so the shared child must still resolve to the first copy.
         var serializer = new PooledReferenceSerializer<Recipe>(BaseOptions(), [typeof(Ingredient)]);
         var node = new Node { Name = "s" };
         var ingredient = new Ingredient { Name = "i", Shared = node };

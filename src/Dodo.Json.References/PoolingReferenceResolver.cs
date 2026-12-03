@@ -39,17 +39,11 @@ public sealed class PoolingReferenceResolver : ReferenceResolver
     {
         ArgumentNullException.ThrowIfNull(value);
 
-        // Boxed value types compare by content, not reference; skip tracking to avoid false hits.
-        if (value is ValueType)
+        // Boxed value types compare by content, not reference, and inline types must never become a $ref; neither is tracked.
+        if (value is ValueType || (_inlineTypes is not null && _inlineTypes.Contains(value.GetType())))
         {
             alreadyExists = false;
             return string.Empty;
-        }
-
-        if (_inlineTypes is not null && _inlineTypes.Contains(value.GetType()))
-        {
-            alreadyExists = false;
-            return UInt32ToDecStr(_objectToReferenceIdMap.ReserveId());
         }
 
         var id = _objectToReferenceIdMap.GetOrAdd(value, out alreadyExists);

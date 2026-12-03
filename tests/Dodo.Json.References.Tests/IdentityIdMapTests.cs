@@ -31,19 +31,6 @@ internal sealed class IdentityIdMapTests
     }
 
     [Test]
-    public void ResetRestartsNumberingAfterOnlyReservedIds()
-    {
-        // Reserved ids add no keys, so a reset that skips an empty map would let ids climb across documents.
-        var map = new IdentityIdMap();
-        map.ReserveId();
-        map.ReserveId();
-
-        map.Reset();
-
-        map.GetOrAdd(new object(), out _).Should().Be(1u);
-    }
-
-    [Test]
     public void GrowthPreservesIssuedIdsAndLookups()
     {
         var map = new IdentityIdMap(capacity: 4);
