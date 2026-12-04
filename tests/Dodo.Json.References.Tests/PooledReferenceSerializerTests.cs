@@ -20,6 +20,19 @@ internal sealed class PooledReferenceSerializerTests
         public Node Right { get; set; } = new();
     }
 
+    internal sealed class Ingredient
+    {
+        public string Name { get; set; } = string.Empty;
+        public Node Shared { get; set; } = new();
+    }
+
+    internal sealed class Recipe
+    {
+        public Ingredient First { get; set; } = new();
+        public Ingredient Second { get; set; } = new();
+        public Node Other { get; set; } = new();
+    }
+
     private static JsonSerializerOptions BaseOptions()
         => new() { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
 
@@ -112,6 +125,21 @@ internal sealed class PooledReferenceSerializerTests
         await pipe.Reader.CopyToAsync(piped);
 
         piped.ToArray().Should().Equal(streamed);
+    }
+
+    [Test]
+    public async Task InlineType_IsWrittenInFullWhileItsChildrenStayTracked()
+    {
+        // Inline instances still consume ids, so a collision would point the $ref at the wrong object.
+        var serializer = new PooledReferenceSerializer<Recipe>(BaseOptions(), [typeof(Ingredient)]);
+        var node = new Node { Name = "s" };
+        var ingredient = new Ingredient { Name = "i", Shared = node };
+
+        using var output = new MemoryStream();
+        await serializer.SerializeWithPointers(new Recipe { First = ingredient, Second = ingredient, Other = node }, output);
+
+        System.Text.Encoding.UTF8.GetString(output.ToArray()).Should().Be(
+            """{"First":{"Name":"i","Shared":{"$id":"#/First/Shared","Name":"s"}},"Second":{"Name":"i","Shared":{"$ref":"#/First/Shared"}},"Other":{"$ref":"#/First/Shared"}}""");
     }
 
     private static async Task<byte[]> Serialize(PooledReferenceSerializer<Graph> serializer, Graph graph)

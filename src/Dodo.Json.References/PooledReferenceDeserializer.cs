@@ -21,7 +21,7 @@ public sealed class PooledReferenceDeserializer<T>
         Func<JsonSerializerOptions, JsonTypeInfo<T>> typeInfoFactory,
         int? maxRetained = null)
     {
-        _pool = ObjectPoolFactory.Create(new ReferenceLeasePolicy<T>(baseOptions, typeInfoFactory), maxRetained);
+        _pool = ObjectPoolFactory.Create(new ReferenceLeasePolicy<T>(baseOptions, typeInfoFactory, []), maxRetained);
         _pool.Return(_pool.Get());
     }
 

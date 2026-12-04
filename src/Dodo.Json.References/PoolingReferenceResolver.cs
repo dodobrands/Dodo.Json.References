@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
@@ -8,9 +9,25 @@ namespace Dodo.Json.References;
 /// <summary>A reference resolver whose maps outlive a single document; call <see cref="Reset"/> before reusing it.</summary>
 public sealed class PoolingReferenceResolver : ReferenceResolver
 {
-    private static readonly string?[] NumberCache = new string[65_536];
+    private static readonly string?[] NumberCache = new string[131_072];
     private readonly Dictionary<string, object> _referenceIdToObjectMap = new();
     private readonly IdentityIdMap _objectToReferenceIdMap = new();
+    private readonly FrozenSet<Type>? _inlineTypes;
+
+    /// <summary>Tracks every reference-type instance.</summary>
+    public PoolingReferenceResolver()
+    {
+    }
+
+    /// <summary>Instances of <paramref name="inlineTypes"/> are written in full at every occurrence and never as <c>$ref</c>.</summary>
+    public PoolingReferenceResolver(IReadOnlyCollection<Type> inlineTypes)
+    {
+        ArgumentNullException.ThrowIfNull(inlineTypes);
+        if (inlineTypes.Count > 0)
+        {
+            _inlineTypes = inlineTypes as FrozenSet<Type> ?? inlineTypes.ToFrozenSet();
+        }
+    }
 
     /// <inheritdoc />
     public override void AddReference(string referenceId, object value)
@@ -24,11 +41,19 @@ public sealed class PoolingReferenceResolver : ReferenceResolver
     /// <inheritdoc />
     public override string GetReference(object value, out bool alreadyExists)
     {
+        ArgumentNullException.ThrowIfNull(value);
+
         // Boxed value types compare by content, not reference; skip tracking to avoid false hits.
         if (value is ValueType)
         {
             alreadyExists = false;
             return string.Empty;
+        }
+
+        if (_inlineTypes is not null && _inlineTypes.Contains(value.GetType()))
+        {
+            alreadyExists = false;
+            return UInt32ToDecStr(_objectToReferenceIdMap.ReserveId());
         }
 
         var id = _objectToReferenceIdMap.GetOrAdd(value, out alreadyExists);
