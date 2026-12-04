@@ -9,7 +9,7 @@ namespace Dodo.Json.References;
 /// <summary>A reference resolver whose maps outlive a single document; call <see cref="Reset"/> before reusing it.</summary>
 public sealed class PoolingReferenceResolver : ReferenceResolver
 {
-    private static readonly string?[] NumberCache = new string[65_536];
+    private static readonly string?[] NumberCache = new string[131_072];
     private readonly Dictionary<string, object> _referenceIdToObjectMap = new();
     private readonly IdentityIdMap _objectToReferenceIdMap = new();
     private readonly FrozenSet<Type>? _inlineTypes;

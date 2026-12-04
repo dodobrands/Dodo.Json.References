@@ -77,13 +77,13 @@ internal sealed class PooledInfrastructureTests
     {
         var resolver = new PoolingReferenceResolver();
         string last = string.Empty;
-        for (var i = 0; i < 65_540; i++)
+        for (var i = 0; i < 131_076; i++)
         {
             last = resolver.GetReference(new object(), out _);
         }
 
-        // 65,536 sits exactly on the cache boundary, 65,537+ takes the uncached path.
-        last.Should().Be("65540");
+        // 131,072 sits exactly on the cache boundary, 131,073+ takes the uncached path.
+        last.Should().Be("131076");
     }
 
     [Test]
