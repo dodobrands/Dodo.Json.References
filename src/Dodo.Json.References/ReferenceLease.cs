@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.ObjectPool;
@@ -24,11 +25,12 @@ internal sealed class ReferenceLeasePolicy<T>(
     Func<JsonSerializerOptions, JsonTypeInfo<T>> typeInfoFactory,
     IReadOnlyCollection<Type> inlineTypes): IPooledObjectPolicy<ReferenceLease<T>>
 {
-    // Snapshot: lazily created leases must not observe later mutations of the caller's options.
+    // Snapshots: lazily created leases must not observe later mutations of the caller's options or types.
     private readonly JsonSerializerOptions _baseOptions = new(baseOptions);
+    private readonly FrozenSet<Type> _inlineTypes = inlineTypes.ToFrozenSet();
 
     public ReferenceLease<T> Create()
-        => new(_baseOptions, typeInfoFactory, inlineTypes);
+        => new(_baseOptions, typeInfoFactory, _inlineTypes);
 
     public bool Return(ReferenceLease<T> lease)
     {

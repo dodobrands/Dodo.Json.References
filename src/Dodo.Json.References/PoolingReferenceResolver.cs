@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
@@ -11,7 +12,7 @@ public sealed class PoolingReferenceResolver : ReferenceResolver
     private static readonly string?[] NumberCache = new string[65_536];
     private readonly Dictionary<string, object> _referenceIdToObjectMap = new();
     private readonly IdentityIdMap _objectToReferenceIdMap = new();
-    private readonly HashSet<Type>? _inlineTypes;
+    private readonly FrozenSet<Type>? _inlineTypes;
 
     /// <summary>Tracks every reference-type instance.</summary>
     public PoolingReferenceResolver()
@@ -22,7 +23,10 @@ public sealed class PoolingReferenceResolver : ReferenceResolver
     public PoolingReferenceResolver(IReadOnlyCollection<Type> inlineTypes)
     {
         ArgumentNullException.ThrowIfNull(inlineTypes);
-        _inlineTypes = inlineTypes.Count == 0 ? null : [.. inlineTypes];
+        if (inlineTypes.Count > 0)
+        {
+            _inlineTypes = inlineTypes as FrozenSet<Type> ?? inlineTypes.ToFrozenSet();
+        }
     }
 
     /// <inheritdoc />
